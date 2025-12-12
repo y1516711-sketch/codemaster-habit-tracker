@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Codemaster — AI Habit Tracker</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root {
+            --bg1: #020617;
+            --bg2: #071029;
+            --glass: rgba(30, 41, 59, 0.55);
+            --accent: #22c55e;
+            --muted: #94a3b8;
+            --card: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg1), var(--bg2));
+            color: #e6eef8;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ------- TOP / MAIN LAYOUT ------- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.25);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .title {
+            display: flex;
+            gap: 10px;
+            align-items: center
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, var(--accent), #16a34a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #001100;
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.12);
+        }
+
+        .title h1 {
+            font-size: 18px;
+            margin: 0;
+            color: #bff7d0
+        }
+
+        .title p {
+            margin: 0;
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .container {
+            display: flex;
+            gap: 18px;
+            padding: 18px;
+            flex: 1;
+            overflow: auto;
+        }
+
+        /* ------- SIDEPANEL ------- */
+        .side {
+            width: 260px;
+            background: var(--glass);
+            border-radius: 12px;
+            padding: 16px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            flex-shrink: 0;
+        }
+
+        .live {
+            font-size: 13px;
+            color: var(--muted)
+        }
+
+        #clock {
+            font-size: 20px;
+            color: var(--accent);
+            margin-top: 6px
+        }
+
+        #date {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .streak {
+            margin-top: 14px;
+            font-weight: 700;
+            color: #facc15
+        }
+
+        .level {
+            margin-top: 6px;
+            color: #bfe7ff;
+            font-weight: 600
+        }
+
+        /* ------- MAIN CONTENT ------- */
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .quote {
+            font-style: italic;
+            color: #ffd86b;
+            text-align: center;
+            margin-bottom: 8px
+        }
+
+        /* habit grid */
+        .grid-wrap {
+            overflow: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            padding: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            text-align: center
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(90deg, var(--accent), #16a34a);
+            color: #001100
+        }
+
+        td:first-child {
+            text-align: left;
+            padding-left: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            font-weight: 600
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--accent);
+            cursor: pointer;
+            transform: scale(1);
+            transition: transform .12s
+        }
+
+        input[type="checkbox"]:active {
+            transform: scale(1.1)
+        }
+
+        /* report */
+        .report {
+            display: none;
+            margin-top: 10px;
+            padding: 14px;
+            border-radius: 12px;
+            background: var(--card)
+        }
+
+        .round {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            margin: 8px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 700;
+            background: conic-gradient(var(--accent) 0deg, #0f172a 0deg);
+            box-shadow: 0 10px 30px rgba(2, 6, 23, 0.5)
+        }
+
+        .report-list {
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 14px;
+            text-align: left
+        }
+
+        /* bottom navigation — mobile app like */
+        .bottom-nav {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 14px;
+            display: flex;
+            gap: 14px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            border-radius: 999px;
+            box-shadow: 0 8px 30px rgba(2, 6, 23, 0.6);
+            backdrop-filter: blur(6px);
+        }
+
+        .nav-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 999px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 6px;
+            color: #dfffe0;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+        }
+
+        .nav-btn span {
+            font-size: 11px;
+            color: var(--muted)
+        }
+
+        .nav-btn:active {
+            transform: scale(.98)
+        }
+
+        /* welcome overlay */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(90deg, rgba(2, 6, 23, 0.9), rgba(1, 8, 20, 0.86));
+            z-index: 1200;
+            flex-direction: column;
+            color: white;
+        }
+
+        .welcome-card {
+            text-align: center;
+            padding: 28px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.02));
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(6px);
+            transform: translateY(6px);
+            animation: drop .6s ease both;
+        }
+
+        .welcome-card h2 {
+            margin: 0;
+            font-size: 28px;
+            color: var(--accent)
+        }
+
+        .welcome-card p {
+            margin: 8px 0 0;
+            color: var(--muted)
+        }
+
+        .welcome-sub {
+            margin-top: 12px;
+            color: #bfe7ff
+        }
+
+        @keyframes drop {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(.98)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1)
+            }
+        }
+
+        /* responsive tweaks */
+        @media (max-width:900px) {
+            .container {
+                flex-direction: column;
+                padding: 12px
+            }
+
+            .side {
+                width: 100%;
+                display: flex;
+                flex-direction: row;
+                justify-content: space-between;
+                gap: 8px
+            }
+
+            .side>div {
+                flex: 1
+            }
+
+            .bottom-nav {
+                left: 50%;
+                transform: translateX(-50%);
+                width: auto
+            }
+        }
+    </style>
+</head>
+
+<body>
+<!--👇 YE BUTTON ADD KARNA HAI ONLY -->
+<Right><button onclick="openSecondPage()" style="
+        padding: 6px 20px;
+        margin: 10px;
+        background:#00eaff;
+        color:black;
+        font-size:18px;
+        border:none;
+        border-radius:10px;
+        cursor:pointer;">
+    Open Second Page
+</button></Right>
+
+    <!-- TOP -->
+    <div class="topbar">
+        <div class="title">
+            <div class="logo">CM</div>
+            <div>
+                <h1>Codemaster Tracker</h1>
+                <p>Gamified • Weekly & Monthly Analytics</p>
+            </div>
+        </div>
+
+        <div style="text-align:right;">
+            <div style="font-size:12px;color:var(--muted)">Status: <strong style="color:#bff7d0">Online</strong></div>
+            <div style="font-size:12px;color:var(--muted)">Storage: <strong style="color:#bff7d0">local</strong></div>
+        </div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div class="container">
+        <aside class="side card">
+            <div class="live">LIVE PANEL</div>
+            <div id="clock">--:--:--</div>
+            <div id="date">Loading date...</div>
+            <div class="streak" id="streak">🔥 Streak: 0</div>
+            <div class="level" id="level">Level: Beginner</div>
+            <div style="margin-top:12px;font-size:13px;color:var(--muted)">
+                Keep tracking your habits daily to level up and unlock achievements!
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="card">
+                <div class="quote" id="quote">"Small steps every day."</div>
+                <div class="grid-wrap">
+                    <table id="habitTable"></table>
+                </div>
+                <div class="report card" id="report">
+                    <div id="reportTitle" style="text-align:center;color:var(--accent);font-weight:800"></div>
+                    <div class="round" id="roundPercent">0%</div>
+                    <div class="report-list" id="reportData"></div>
+                </div>
+                <div id="celebrate" style="text-align:center;font-size:20px;color:var(--accent);display:none">🎉
+                    AMAZING! 🎉</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- mobile bottom nav -->
+    <div class="bottom-nav" id="bottomNav">
+        <div class="nav-btn" onclick="navHome()">
+            🏠
+            <span>Home</span>
+        </div>
+        <div class="nav-btn" onclick="navStats()">
+            📊
+            <span>Stats</span>
+        </div>
+        
+        <div class="nav-btn" onclick="navReset()">
+            ♻️
+            <span>Reset</span>
+        </div>
+    </div>
+
+    <!-- welcome overlay -->
+    <div class="overlay" id="overlay">
+        <div class="welcome-card">
+            <h2>Welcome, Codemaster 👋</h2>
+            <p class="welcome-sub">Let's crush today's habits — focus mode ON.</p>
+            <div style="margin-top:12px">
+                <button id="startBtn"
+                    style="padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#001100;font-weight:800;cursor:pointer">
+                    Start Tracking
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- sounds (external hosted) -->
+    <audio id="tickSound" src="https://actions.google.com/sounds/v1/cartoon/pop.ogg" preload="auto"></audio>
+    <audio id="weekSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"
+        preload="auto"></audio>
+    <audio id="monthSound" src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg"
+        preload="auto"></audio>
+
+    <script>
+        /* ------------------ Data & config ------------------ */
+        const habits = [
+            "RUNNING 40 MIN",
+            "CODING 1:30 HR",
+            "CYBER SECURITY 2:00 HR",
+            "VOICE BOX 1:30 HR",
+            "GYM 1:00 HR",
+            "YOU TUBE 1:30 HR",
+            "SKILLS 30 MIN"
+           
+           
+        
+        ];
+        const totalDays = 30;
+        const storageKey = "codemaster_gamified_v1";
+
+        /* initial dataset */
+        let data = JSON.parse(localStorage.getItem(storageKey)) || {};
+
+        /* UI refs */
+        const table = document.getElementById("habitTable");
+        const report = document.getElementById("report");
+        const reportData = document.getElementById("reportData");
+        const round = document.getElementById("roundPercent");
+        const reportTitle = document.getElementById("reportTitle");
+        const tickSound = document.getElementById("tickSound");
+        const weekSound = document.getElementById("weekSound");
+        const monthSound = document.getElementById("monthSound");
+        const overlay = document.getElementById("overlay");
+        const startBtn = document.getElementById("startBtn");
+        const quoteEl = document.getElementById("quote");
+        const celebrate = document.getElementById("celebrate");
+
+        /* motivational quotes */
+        const quotes = [
+            "Discipline beats motivation.",
+            "Small steps every day.",
+            "No zero days.",
+            "Consistency is power.",
+            "Work until proud."
+        ];
+
+        /* pick quote */
+        quoteEl.innerText = quotes[Math.floor(Math.random() * quotes.length)];
+
+        /* ------------------ Build table ------------------ */
+        function buildTable() {
+            let header = "<tr><th>HABIT</th>";
+            for (let d = 1; d <= totalDays; d++) header += `<th>D${d}</th>`;
+            header += "</tr>";
+            table.innerHTML = header;
+
+            habits.forEach(h => {
+                let row = `<tr><td>${h}</td>`;
+                for (let d = 1; d <= totalDays; d++) {
+                    const id = `${h}_${d}`;
+                    if (!(id in data)) data[id] = false;
+                    const checked = data[id] ? "checked" : "";
+                    row += `<td><input type="checkbox" ${checked} onchange="onToggle('${id}',this.checked)"></td>`;
+                }
+                row += "</tr>";
+                table.innerHTML += row;
+            });
+            persist();
+        }
+        function persist() { localStorage.setItem(storageKey, JSON.stringify(data)); }
+
+        /* ------------------ Voice helper ------------------ */
+        function speak(text, rate = 1) {
+            if (window.speechSynthesis) {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.rate = rate;
+                utter.lang = 'en-US';
+                // friendly voice selection if available
+                const voices = speechSynthesis.getVoices();
+                if (voices && voices.length) utter.voice = voices.find(v => /en/i.test(v.lang)) || voices[0];
+                speechSynthesis.cancel(); // avoid overlapping
+                speechSynthesis.speak(utter);
+            } else {
+                // fallback: no speech API
+                console.log("Speak:", text);
+            }
+        }
+
+        /* ------------------ On toggle ------------------ */
+        window.onToggle = function (id, checked) {
+            data[id] = checked;
+            persist();
+            // micro feedback
+            try { tickSound.currentTime = 0; tickSound.play(); } catch (e) { }
+            speak("Good job!");
+            updateStreakAndLevel();
+            checkReports();
+        };
+
+        /* ------------------ Streak + Level ------------------ */
+        function updateStreakAndLevel() {
+            const vals = Object.values(data).filter(Boolean).length;
+            document.getElementById("streak").innerText = `🔥 Streak: ${vals}`;
+            let level = "Beginner";
+            if (vals >= 60) level = "Pro";
+            if (vals >= 150) level = "Legend";
+            document.getElementById("level").innerText = `Level: ${level}`;
+        }
+
+        /* ------------------ Report logic (6/14/21/28/30) ------------------ */
+        function checkReports() {
+            // compute total checked per earliest days sequence
+            // We'll compute cumulative days completed across all habits.
+            // But user wanted 6 days => weekly, then 14 etc.
+            const checkedCount = Object.values(data).filter(Boolean).length;
+
+            if (checkedCount >= 30) {
+                showReport(30); announceComplete("Month");
+            } else if (checkedCount >= 28) {
+                showReport(28); announceComplete("4 weeks");
+            } else if (checkedCount >= 21) {
+                showReport(21); announceComplete("3 weeks");
+            } else if (checkedCount >= 14) {
+                showReport(14); announceComplete("2 weeks");
+            } else if (checkedCount >= 6) {
+                showReport(7); announceComplete("1 week");
+            } else {
+                // hide report if not reached first milestone
+                report.style.display = "none";
+            }
+        }
+
+        let lastAnnounced = ""; // prevent repeating same voice every toggle
+        function announceComplete(type) {
+            // show report and celebratory effects
+            if (lastAnnounced === type) return;
+            lastAnnounced = type;
+            report.style.display = "block";
+            celebrate.style.display = "block";
+            setTimeout(() => celebrate.style.display = "none", 2200);
+
+            if (type === "Month") {
+                try { monthSound.play(); } catch (e) { }
+                speak("Amazing! Monthly target reached! You are unstoppable.", 0.95);
+            } else {
+                try { weekSound.play(); } catch (e) { }
+                speak(`Nice! ${type} complete. Keep going!`, 1);
+            }
+        }
+
+        /* produce the report numbers and percentage */
+        function showReport(days) {
+            reportTitle.innerText = days === 30 ? "📊 MONTHLY REPORT" : `📊 ${days} DAYS REPORT`;
+            // total possible = habits.length * days
+            let total = habits.length * days;
+            let done = 0;
+            const perHabit = [];
+
+            habits.forEach(h => {
+                let c = 0;
+                for (let i = 1; i <= days; i++) {
+                    if (data[`${h}_${i}`]) c++;
+                }
+                perHabit.push({ name: h, done: c });
+                done += c;
+            });
+
+            const percent = Math.round((done / total) * 100);
+            round.innerText = `${percent}%`;
+            round.style.background = `conic-gradient(var(--accent) ${percent * 3.6}deg, #0f172a 0deg)`;
+
+            let out = "";
+            perHabit.forEach(p => { out += `${p.name} : ${p.done}/${days} ✅<br>`; });
+            reportData.innerHTML = out;
+            report.style.display = "block";
+        }
+
+        /* ------------------ Navigation (bottom nav) ------------------ */
+        function navHome() {
+            // scroll to top of main content
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            overlay.style.display = "none";
+        }
+        function navStats() {
+            // show latest report (if hidden, compute)
+            checkReports();
+            if (report.style.display === "none") {
+                // show quick 7 day report as sample
+                showReport(7);
+            }
+            // scroll to report
+            report.scrollIntoView({ behavior: "smooth" });
+        }
+        function navReset() {
+            const ok = confirm("Reset all habit data? This cannot be undone.");
+            if (!ok) return;
+            data = {};
+            persist();
+            buildTable();
+            updateStreakAndLevel();
+            report.style.display = "none";
+            speak("Data reset. Fresh start!");
+        }
+       
+        /* ------------------ Live clock ------------------ */
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById("clock").innerText = now.toLocaleTimeString();
+            document.getElementById("date").innerText = now.toDateString();
+        }, 1000);
+
+        /* ------------------ Welcome overlay behavior ------------------ */
+        startBtn.addEventListener('click', () => {
+            // small voice on welcome
+            speak("Welcome Codemaster. Let's get to work.", 0.95);
+            // animate fade out
+            overlay.style.transition = "opacity 0.6s ease, transform 0.6s ease";
+            overlay.style.opacity = "0";
+            overlay.style.pointerEvents = "none";
+            setTimeout(() => overlay.style.display = "none", 650);
+        });
+
+        /* also allow clicking overlay to start */
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) startBtn.click();
+        });
+
+        /* ------------------ Startup ------------------ */
+        buildTable();
+        updateStreakAndLevel();
+        checkReports();
+
+        /* Accessibility: ensure voices are loaded for some browsers */
+        if (window.speechSynthesis && speechSynthesis.getVoices().length === 0) {
+            // Chrome loads voices asynchronously
+            speechSynthesis.onvoiceschanged = () => { };
+        }
+
+        /* optional: prompt user to enable sound on some browsers */
+        window.addEventListener('load', () => {
+            // autoplay restrictions: play a muted short sound to enable audio context sometimes
+            try {
+                tickSound.volume = 0.001;
+                tickSound.play().catch(() => { });
+                setTimeout(() => tickSound.volume = 1, 200);
+            } catch (e) { }
+        });
+         
+                function openSecondPage() {
+                    window.location.href = 'second.html'; 
+        }
+        
+    </script>
+</body>
+
+</html> 

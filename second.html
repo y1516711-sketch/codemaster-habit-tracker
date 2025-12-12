@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Codemaster 3D Focus Timer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: white;
+            perspective: 1000px;
+            overflow-x: hidden;
+            overflow-y: hidden;
+            transition: background-position 0.1s linear;
+            position: relative;
+        }
+
+        /* 🎇 Particles */
+        .particles {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, .25), rgba(0, 0, 0, .65));
+            z-index: 1;
+            transform: translateZ(-50px);
+        }
+
+        .wrap {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 260px;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .brand {
+            position: absolute;
+            top: 25px;
+            left: 35px;
+            font-size: 22px;
+            font-weight: 700;
+            text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.7);
+            transform: translateZ(20px);
+        }
+
+        .center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            transform: translateZ(50px);
+            transition: transform 0.3s;
+        }
+
+        .modes {
+            display: flex;
+            gap: 12px;
+        }
+
+        .mode {
+            padding: 6px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(241, 237, 237, .6);
+            background: transparent;
+            color: #0cf727;
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 3px 3px 15px rgba(0, 0, 0, 0.5), -2px -2px 10px rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            transform: translateZ(20px);
+        }
+
+        .mode.active {
+            background: white;
+            color: black;
+            box-shadow: 4px 4px 20px rgba(0, 0, 0, 0.6), -3px -3px 12px rgba(255, 255, 255, 0.15);
+        }
+
+        .mode:hover {
+            transform: translateZ(40px) scale(1.05);
+            box-shadow: 6px 6px 25px rgba(0, 0, 0, 0.7), -4px -4px 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .time {
+            font-size: 140px;
+            font-weight: 800;
+            transform: translateZ(60px);
+            text-shadow: 0 0 10px #f1f6f2, 0 0 20px #d0d8d1, 0 0 30px #dfe5df;
+            transition: transform 0.3s, text-shadow 0.3s;
+        }
+
+        .time:hover {
+            transform: translateZ(80px) rotateY(10deg);
+        }
+
+        .time.running {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1) translateZ(60px);
+            }
+
+            50% {
+                transform: scale(1.02) translateZ(60px);
+            }
+
+            100% {
+                transform: scale(1) translateZ(60px);
+            }
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            transform: translateZ(40px);
+        }
+
+        .btn {
+            padding: 18px 26px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            background: linear-gradient(145deg, #03b62d, #02a81f);
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.4), -5px -5px 15px rgba(255, 255, 255, 0.1);
+            transform: translateZ(20px);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateZ(40px) scale(1.05);
+            box-shadow: 8px 8px 20px rgba(0, 0, 0, 0.5), -8px -8px 20px rgba(255, 255, 255, 0.15);
+        }
+
+        .btn.main {
+            color: black;
+        }
+
+        .icon {
+            background: linear-gradient(145deg, #0cf727, #06a11f);
+            color: black;
+        }
+
+        .hint {
+            opacity: .9;
+            font-size: 13px;
+            background: rgba(0, 0, 0, .4);
+            padding: 6px 14px;
+            border-radius: 20px;
+            transform: translateZ(30px) rotateY(5deg);
+            box-shadow: 5px 5px 25px rgba(0, 0, 0, 0.7);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .spotify {
+            position: fixed;
+            left: 30px;
+            bottom: 50px;
+            width: 300px;
+            height: 120px;
+            transform: translateZ(40px);
+        }
+
+        .spotify iframe {
+            width: 100%;
+            height: 100%;
+            border-radius: 30px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.5);
+            transform: translateZ(30px);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .spotify iframe:hover {
+            transform: translateZ(50px) rotateY(5deg);
+            box-shadow: 0 30px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .settings {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99;
+        }
+
+        .settings-box {
+            background: #0f172a;
+            padding: 25px;
+            width: 300px;
+            border-radius: 18px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transform: translateZ(60px);
+            box-shadow: 5px 5px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .settings-box input {
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        .setBtns {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .setBtns button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            background: linear-gradient(145deg, #03b62d, #02a81f);
+            box-shadow: 3px 3px 15px rgba(0, 0, 0, 0.5), -3px -3px 10px rgba(255, 255, 255, 0.1);
+            transform: translateZ(20px);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .setBtns button:hover {
+            transform: translateZ(40px) scale(1.05);
+            box-shadow: 5px 5px 20px rgba(0, 0, 0, 0.6), -5px -5px 15px rgba(255, 255, 255, 0.15);
+        }
+
+        @media(max-width:900px) {
+            .wrap {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas class="particles"></canvas>
+
+    
+        
+<!--👇 BACK BUTTON OPTIONAL -->
+<button onclick="window.location.href='index.html'" style="
+        padding: 10px 18px;
+        margin: 20px;
+        background:#00ffcc;
+        font-size:16px;
+        border:none;
+        border-radius:10px;">
+    Back to First Page
+</button>
+    <div class="wrap">
+        <div class="center">
+            <div class="modes">
+                <button class="mode active" onclick="setMode('pomo',this)">pomodoro</button>
+                <button class="mode" onclick="setMode('short',this)">short break</button>
+                <button class="mode" onclick="setMode('long',this)">long break</button>
+            </div>
+
+            <div class="time" id="display">25:00</div>
+
+            <div class="controls">
+                <button class="btn main" id="startBtn" onclick="startTimer()">start</button>
+                <button class="btn icon" onclick="resetTimer()">⟳</button>
+                <button class="btn icon" onclick="openSettings()">⚙️</button>
+                <button class="btn icon" onclick="toggleFull()">⛶</button>
+                <button class="btn icon" onclick="nextWallpaper()">🖼️</button>
+                
+            </div>
+
+            <div id="stats" class="hint">Sessions: 0 | Focus Today: 0 min</div>
+        </div>
+
+        <div class="spotify">
+            <iframe src="https://open.spotify.com/embed/playlist/37i9dQZF1DX3PFzdbtx1Us?utm_source=generator"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy">
+            </iframe>
+        </div>
+    </div>
+
+    <div id="settings" class="settings">
+        <div class="settings-box">
+            <h3>Timer Settings</h3>
+            <label>Pomodoro</label>
+            <input type="number" id="pomoInput" value="25">
+            <label>Short Break</label>
+            <input type="number" id="shortInput" value="5">
+            <label>Long Break</label>
+            <input type="number" id="longInput" value="10">
+
+            <div class="setBtns">
+                <button onclick="saveSettings()">Save</button>
+                <button onclick="closeSettings()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <audio id="alarm" src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg"></audio>
+
+    <script>
+        const desktop = ["https://i.pinimg.com/1200x/de/d5/3f/ded53f0f51047a7686808d3eb4b4e143.jpg",
+                "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee",
+                "https://images.unsplash.com/photo-1519681393784-d120267933ba",
+                "https://i.pinimg.com/736x/dd/e4/9c/dde49c51bebacc523b9de35c32c83e61.jpg",
+                "https://i.pinimg.com/736x/d8/d1/5e/d8d15e655f81b7f2f5d4a1e6884aa3d5.jpg",
+                "https://i.pinimg.com/736x/b6/51/17/b65117cc3ed425045c7cfd60bdca98d6.jpg",
+                "https://i.pinimg.com/1200x/f6/00/ce/f600cef8a02b9dbe6afe15e61cdc9498.jpg"
+            ];
+                
+        const mobile = ["https://images.unsplash.com/photo-1503264116251-35a269479413",
+         "https://i.pinimg.com/736x/f7/c3/a7/f7c3a70b8f53294a3775857c3162ab33.jpg",
+          "https://i.pinimg.com/736x/c2/0a/f5/c20af5cc113d18fd3bf23b1f80e3b5ce.jpg",
+           "https://images.unsplash.com/photo-1470770841072-f978cf4d019e"];
+        const wall = (window.innerWidth < 768) ? mobile : desktop;
+        let wallIndex = Math.floor(Math.random() * wall.length);
+        document.body.style.backgroundImage = `url('${wall[wallIndex]}')`;
+
+        document.addEventListener("mousemove", e => {
+            let x = (e.clientX / window.innerWidth - 0.5) * 20;
+            let y = (e.clientY / window.innerHeight - 0.5) * 20;
+            document.body.style.backgroundPosition = `${50 + x}% ${50 + y}%`;
+        });
+
+        function nextWallpaper() { wallIndex = (wallIndex + 1) % wall.length; document.body.style.backgroundImage = `url('${wall[wallIndex]}')`; }
+
+        let times = JSON.parse(localStorage.getItem("cm_times")) || { pomo: 25, short: 5, long: 10 };
+        let current = "pomo";
+        let total = times.pomo * 60;
+        let timer = null;
+        let running = false;
+
+        const display = document.getElementById("display");
+        const startBtn = document.getElementById("startBtn");
+        const stats = document.getElementById("stats");
+        const pomoInput = document.getElementById("pomoInput");
+        const shortInput = document.getElementById("shortInput");
+        const longInput = document.getElementById("longInput");
+        const settings = document.getElementById("settings");
+        const alarm = document.getElementById("alarm");
+
+        function update() { let m = Math.floor(total / 60); let s = total % 60; 
+            display.innerText = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
+        update();
+
+        function setMode(mode, el) { current = mode;
+             document.querySelectorAll(".mode").forEach(b => b.classList.remove("active"));
+              el.classList.add("active");
+               total = times[mode] * 60; resetTimer(); speak(mode + " mode activated"); }
+
+        function startTimer() {
+            if (running) { clearInterval(timer); running = false; 
+                
+                startBtn.innerText = "start"; display.classList.remove("running"); return; }
+            running = true; startBtn.innerText = "pause"; display.classList.add("running"); speak("Timer started");
+            timer = setInterval(() => {
+                if (total <= 0) { clearInterval(timer); alarm.play(); running = false;
+                     startBtn.innerText = "start"; display.classList.remove("running"); pomodoroDone(); return; }
+                total--; update();
+            }, 1000);
+        }
+
+        function resetTimer() { clearInterval(timer); running = false; total = times[current] * 60;
+             update(); startBtn.innerText = "start"; display.classList.remove("running"); }
+
+        function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+             else document.exitFullscreen(); }
+
+        function openSettings() { settings.style.display = "flex"; pomoInput.value = times.pomo; 
+        lshortInput.value = times.short; longInput.value = times.long; }
+        function closeSettings() { settings.style.display = "none"; }
+        function saveSettings() { times.pomo = parseInt(pomoInput.value); times.short = parseInt(shortInput.value); 
+            times.long = parseInt(longInput.value); 
+            localStorage.setItem("cm_times", JSON.stringify(times));
+             total = times[current] * 60; update(); closeSettings(); }
+
+        function speak(msg) { const u = new SpeechSynthesisUtterance(msg); speechSynthesis.speak(u); }
+
+        let sessions = parseInt(localStorage.getItem("cm_sessions")) || 0;
+        let focusMin = parseInt(localStorage.getItem("cm_focus")) || 0;
+        function updateStats() { stats.innerText = `Sessions: ${sessions} | Focus Today: ${focusMin} min`; }
+        updateStats();
+
+        function pomodoroDone() { if (current === "pomo") { sessions++; focusMin += times.pomo; 
+            localStorage.setItem("cm_sessions", sessions);
+             localStorage.setItem("cm_focus", focusMin);
+              updateStats(); speak("Pomodoro completed. Take a break."); } }
+
+        document.addEventListener("keydown", e => {
+            if (e.code === "Space") startTimer();
+            if (e.key === "r") resetTimer();
+            if (e.key === "1") document.querySelectorAll(".mode")[0].click();
+            if (e.key === "2") document.querySelectorAll(".mode")[1].click();
+            if (e.key === "3") document.querySelectorAll(".mode")[2].click();
+        });
+
+        /* 🎇 Particles JS */
+        const canvas = document.querySelector('.particles');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let particles = [];
+        for (let i = 0; i < 100; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 2 + 1,
+                dx: (Math.random() - 0.5) * 0.5,
+                dy: (Math.random() - 0.5) * 0.5
+            });
+        }
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let p of particles) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(12,247,39,0.6)';
+                ctx.fill();
+                p.x += p.dx; p.y += p.dy;
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+            }
+            requestAnimationFrame(drawParticles);
+        }
+        drawParticles();
+       
+     window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+   // cm: notifications helper
+    function cm_notify(text) {
+        // request permission first time
+        if (Notification && Notification.permission !== 'granted') {
+            Notification.requestPermission().then(p => { if (p === 'granted') new Notification(text); else alert(text); });
+        } else if (Notification && Notification.permission === 'granted') {
+            new Notification(text);
+        } else {
+            alert(text); // fallback
+        }
+    }
+
+   
+        function openSecondPage() {
+            speak("Opening second page Codemaster...");
+
+        // Create second page overlay
+        const page2 = document.createElement("div");
+        page2.id = "page2";
+        page2.style.position = "fixed";
+        page2.style.inset = "0";
+        page2.style.background = "linear-gradient(135deg,#0a0f2d,#00111f)";
+        page2.style.zIndex = 2000;
+        page2.style.color = "white";
+        page2.style.display = "flex";
+        page2.style.flexDirection = "column";
+        page2.style.alignItems = "center";
+        page2.style.justifyContent = "center";
+        page2.style.animation = "fadeIn .6s ease forwards";
+        page2.innerHTML = `
+        <h1 style="font-size:32px;color:#00eaff;">💙 Welcome to Page 2</h1>
+        <p style="color:#b0d8ff;font-size:18px;">This is your custom second screen.</p>
+        <button onclick="closeSecondPage()"
+            style="margin-top:20px;padding:10px 20px;border:none;
+            background:#00eaff;color:#00111f;font-weight:700;
+            border-radius:12px;cursor:pointer;font-size:18px;">
+            Go Back
+        </button>
+        `;
+        document.body.appendChild(page2);
+}
+
+        function closeSecondPage() {
+            speak("Returning to main page...");
+        const page2 = document.getElementById("page2");
+        if (page2) page2.remove();
+}
+
+        /* Fade animation */
+        const style = document.createElement("style");
+        style.innerHTML = `
+        @keyframes fadeIn {
+            from {opacity:0; transform:scale(0.98); }
+        to {opacity:1; transform:scale(1); }
+}`;
+        document.head.appendChild(style);
+
+
+   </script>
+</body>
+
+</html>
